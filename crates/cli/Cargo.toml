@@ -1,0 +1,15 @@
+[package]
+name = "dao-distill"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "dao-distill 命令行：调核心库扫描工作空间，验证蒸馏候选管线"
+
+[[bin]]
+name = "dao-distill"
+path = "src/main.rs"
+
+[dependencies]
+dao-distill-core = { path = "../core" }
+anyhow.workspace = true
+serde_json.workspace = true

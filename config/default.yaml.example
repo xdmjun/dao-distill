@@ -1,0 +1,33 @@
+# ─── 工作台默认配置示例 ───────────────────────────────────────
+# 复制此文件为 default.yaml 后按需修改。
+# 可通过环境变量 WORKBENCH_VAULT 覆盖 vault 根路径
+
+vault: "/path/to/your/ob-wiki"
+
+projects_dir: "projects"
+concepts_dir: "concepts"
+entities_dir: "entities"
+extra_dirs: []
+
+lifecycle_states:
+  - seed
+  - sprout
+  - growing
+  - mature
+  - stasis
+  - harvested
+  - fallow
+
+tier_levels:
+  - core
+  - bronze
+  - supporting
+  - peripheral
+
+# ─── 外部数据源（可选） ───────────────────────────────────
+# gitlab:
+#   url: "https://gitlab.example.com"
+#   token: "${GITLAB_TOKEN}"
+
+# database:
+#   url: "mysql+pymysql://user:pass@host:3306/db"

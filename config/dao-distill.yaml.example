@@ -1,0 +1,25 @@
+# ─── dao-distill 共享配置示例 ──────────────────────────────────
+# 复制此文件为 dao-distill.yaml 后按需修改。
+# 搜索优先级：显式指定路径 → $DAO_DISTILL_CONFIG → config/dao-distill.yaml
+#   → ~/.dao-distill/config.yaml → 内置默认值
+#
+# Tauri 太极设置面板写入 ~/.dao-distill/config.yaml
+# WorkBuddy 自动化读取 config/dao-distill.yaml
+
+# Obsidian vault 路径：蒸馏产物写入处，也是检索 MCP 的目标库
+vault_path: "/path/to/your/ob-wiki"
+
+# 待扫描的工作空间目录（递归找 .md）
+workspaces:
+  - "/path/to/your/projects"
+
+# 摄入阈值：仅 chat-distiller 评分 ≥ min_score 的笔记才进「待摄取」
+# 分档：≥6 high（优先） / ≥3.5 medium（非优先） / ≥2 low（过滤） / <2 skip
+min_score: 3.5
+
+# 定期扫描
+scan_enabled: false
+scan_interval_min: 60
+
+# 增量 manifest 路径（留空则默认 <config_dir>/manifest.json）
+manifest_path: null

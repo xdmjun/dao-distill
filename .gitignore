@@ -1,0 +1,11 @@
+/target
+/.workbuddy
+/node_modules
+dist
+/ui
+# 个人配置（每人本地定制，example 文件作为模板提交）
+/config/dao-distill.yaml
+/config/default.yaml
+target
+
+docs

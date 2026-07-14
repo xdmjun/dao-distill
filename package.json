@@ -1,0 +1,14 @@
+{
+  "name": "dao-distill",
+  "private": true,
+  "version": "0.1.0",
+  "description": "知微 · 知识蒸馏智能体 Tauri 客户端",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
