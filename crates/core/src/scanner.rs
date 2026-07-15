@@ -35,11 +35,12 @@ pub struct Candidate {
 ///
 /// `workspaces` 为空时返回空列表。跳过 `.git/.obsidian/.advwiki/node_modules/target`
 /// 及下划线开头的文件（见 [`vault::walk_markdown`]）。
-pub fn scan(workspaces: &[PathBuf]) -> Result<Vec<Candidate>> {
+/// `extra_skip` 为额外跳过的目录名黑名单（如 `copilot`）。
+pub fn scan(workspaces: &[PathBuf], extra_skip: &[String]) -> Result<Vec<Candidate>> {
     let mut out: Vec<Candidate> = Vec::new();
     for ws in workspaces {
         let ws = ws.clone();
-        for path in vault::walk_markdown(&ws) {
+        for path in vault::walk_markdown(&ws, extra_skip) {
             match build_candidate(&path, Some(ws.clone())) {
                 Ok(c) => out.push(c),
                 Err(e) => eprintln!("跳过 {path:?}: {e}"),

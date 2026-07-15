@@ -38,6 +38,9 @@ pub struct Config {
     pub scan_interval_min: u64,
     /// 增量 manifest 路径；默认 `<config_dir>/manifest.json`。
     pub manifest_path: Option<PathBuf>,
+    /// 黑名单子目录名：扫描 / 统计时跳过这些目录下的笔记（如 copilot、_dashboards）。
+    /// 默认包含 copilot。
+    pub skip_dirs: Vec<String>,
 }
 
 impl Default for Config {
@@ -49,6 +52,7 @@ impl Default for Config {
             scan_enabled: false,
             scan_interval_min: 60,
             manifest_path: None,
+            skip_dirs: vec!["copilot".to_string()],
         }
     }
 }

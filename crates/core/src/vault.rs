@@ -77,9 +77,10 @@ pub struct NoteMeta {
 ///
 /// - 跳过 `.git`、`.obsidian`、`.advwiki`（已弃用）、`node_modules`、`target`。
 /// - 跳过文件名以 `_` 开头的文件（Obsidian 系统/草稿约定）。
+/// - 跳过 `extra_skip` 中列出的目录名（如 `copilot`，不区分大小写）。
 ///
 /// 底层使用 `ignore` crate，性能优于 `walkdir`，且可感知 `.gitignore`。
-pub fn walk_markdown(root: &Path) -> Vec<PathBuf> {
+pub fn walk_markdown(root: &Path, extra_skip: &[String]) -> Vec<PathBuf> {
     if !root.exists() {
         return Vec::new();
     }
@@ -92,6 +93,8 @@ pub fn walk_markdown(root: &Path) -> Vec<PathBuf> {
     .into_iter()
     .collect();
 
+    let extra_lower: Vec<String> = extra_skip.iter().map(|s| s.to_lowercase()).collect();
+
     ignore::WalkBuilder::new(root)
         .standard_filters(false)
         .git_ignore(false)
@@ -99,9 +102,13 @@ pub fn walk_markdown(root: &Path) -> Vec<PathBuf> {
         .git_exclude(false)
         .filter_entry(move |entry| {
             let name = entry.file_name().to_str().unwrap_or("");
+            let name_lower = name.to_lowercase();
             if entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
-                // 不进入隐藏目录或指定跳过的目录
-                !name.starts_with('.') && !skip_dirs.contains(name) && !name.starts_with('_')
+                // 不进入隐藏目录、指定跳过目录、黑名单目录
+                if name.starts_with('.') || name.starts_with('_') || skip_dirs.contains(name) {
+                    return false;
+                }
+                !extra_lower.contains(&name_lower)
             } else {
                 // 只产出 .md 文件，跳过 _ 前缀
                 name.ends_with(".md") && !name.starts_with('_')

@@ -46,8 +46,8 @@ pub struct McpIndex {
 
 impl McpIndex {
     /// 从磁盘构建完整索引（启动时调用，并行处理）。
-    fn build(vault_root: &Path) -> Self {
-        let paths = vault::walk_markdown(vault_root);
+    fn build(vault_root: &Path, extra_skip: &[String]) -> Self {
+        let paths = vault::walk_markdown(vault_root, extra_skip);
         let total = paths.len();
 
         // 并行读取并解析所有文件
@@ -377,6 +377,7 @@ fn start_watcher(vault_root: PathBuf, index: Arc<RwLock<McpIndex>>) -> mpsc::Sen
 pub struct McpTool {
     pub name: String,
     pub description: String,
+    #[serde(rename = "inputSchema")]
     pub input_schema: serde_json::Value,
 }
 
@@ -541,7 +542,7 @@ impl McpContext {
             eprintln!("[dao-distill-mcp] 警告：vault 路径不存在，索引为空");
         }
 
-        let index = Arc::new(RwLock::new(McpIndex::build(&vault_root)));
+        let index = Arc::new(RwLock::new(McpIndex::build(&vault_root, &config.skip_dirs)));
         let note_count = index.read().unwrap().all_paths.len();
 
         let watcher_shutdown = if vault_root.exists() {
@@ -564,7 +565,7 @@ impl McpContext {
     /// 从已有 Config 创建上下文（供 Tauri 内嵌使用）。
     pub fn from_config(config: Config) -> Self {
         let vault_root = config.vault_path.clone();
-        let index = Arc::new(RwLock::new(McpIndex::build(&vault_root)));
+        let index = Arc::new(RwLock::new(McpIndex::build(&vault_root, &config.skip_dirs)));
         let watcher_shutdown = if vault_root.exists() {
             let tx = start_watcher(vault_root, index.clone());
             Some(tx)
@@ -1055,7 +1056,7 @@ fn cmd_scan_workspace(ctx: &McpContext) -> Result<String, String> {
         return Err("未配置工作空间".into());
     }
 
-    let candidates = dao_distill_core::scanner::scan(workspaces)
+    let candidates = dao_distill_core::scanner::scan(workspaces, &ctx.config.skip_dirs)
         .map_err(|e| format!("扫描失败：{e}"))?;
 
     let manifest_path = ctx
@@ -1106,7 +1107,7 @@ fn cmd_list_candidates(ctx: &McpContext, args: &serde_json::Value) -> Result<Str
         return Err("未配置工作空间".into());
     }
 
-    let candidates = dao_distill_core::scanner::scan(workspaces)
+    let candidates = dao_distill_core::scanner::scan(workspaces, &ctx.config.skip_dirs)
         .map_err(|e| format!("扫描失败：{e}"))?;
 
     let total = candidates.len();

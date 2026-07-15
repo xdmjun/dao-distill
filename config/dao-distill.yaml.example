@@ -23,3 +23,8 @@ scan_interval_min: 60
 
 # 增量 manifest 路径（留空则默认 <config_dir>/manifest.json）
 manifest_path: null
+
+# 黑名单子目录名：扫描/统计时跳过这些目录下的笔记（如 copilot Prompt 模板）
+# 默认值：["copilot"]；可追加自定义目录如 ["copilot", "archive"]
+skip_dirs:
+  - "copilot"

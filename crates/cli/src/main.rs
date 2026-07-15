@@ -17,7 +17,7 @@ fn main() -> anyhow::Result<()> {
     println!("  摄入阈值 : {} (分档: ≥6 high / ≥3.5 medium / ≥2 low)", cfg.min_score);
     println!("  定期扫描 : {}", if cfg.scan_enabled { "启用" } else { "停用" });
 
-    let candidates = scanner::scan(&cfg.workspaces)?;
+    let candidates = scanner::scan(&cfg.workspaces, &cfg.skip_dirs)?;
     println!("\n发现 {} 个 Markdown 候选：", candidates.len());
     for c in candidates.iter().take(12) {
         let ws = c

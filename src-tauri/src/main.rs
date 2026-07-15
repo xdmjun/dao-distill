@@ -85,14 +85,14 @@ fn get_vault_summary(state: tauri::State<AppState>) -> VaultSummary {
     let vault_path = cfg.vault_path.clone();
     let vault_exists = vault_path.exists();
     let note_count = if vault_exists {
-        dao_distill_core::vault::walk_markdown(&vault_path).len()
+        dao_distill_core::vault::walk_markdown(&vault_path, &cfg.skip_dirs).len()
     } else {
         0
     };
     let tag_count = if vault_exists {
         // 简单统计：遍历所有笔记收集 tags
         let mut tags = std::collections::HashSet::new();
-        for md in dao_distill_core::vault::walk_markdown(&vault_path) {
+        for md in dao_distill_core::vault::walk_markdown(&vault_path, &cfg.skip_dirs) {
             if let Ok(content) = std::fs::read_to_string(&md) {
                 for t in dao_distill_core::vault::note_tags(&content) {
                     tags.insert(t);
@@ -180,7 +180,7 @@ fn get_vault_analytics(state: tauri::State<AppState>) -> VaultAnalytics {
     let mut note_stems: HashMap<String, String> = HashMap::new(); // stem → rel_path
     let mut mocs: Vec<serde_json::Value> = Vec::new();
 
-    for md_path in dao_distill_core::vault::walk_markdown(&vault_path) {
+    for md_path in dao_distill_core::vault::walk_markdown(&vault_path, &cfg.skip_dirs) {
         let content = std::fs::read_to_string(&md_path).unwrap_or_default();
         let rel = md_path.strip_prefix(&vault_path).unwrap_or(&md_path)
             .to_string_lossy().to_string();
@@ -486,7 +486,7 @@ fn main() {
         let cfg = config.clone();
         let st = status.clone();
         scheduler.set_on_tick(Arc::new(move || {
-            match scanner::scan(&cfg.lock().unwrap().workspaces) {
+            match scanner::scan(&cfg.lock().unwrap().workspaces, &cfg.lock().unwrap().skip_dirs) {
                 Ok(cands) => {
                     let mut s = st.lock().unwrap();
                     s.candidate_count = cands.len();
