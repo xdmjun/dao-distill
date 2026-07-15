@@ -9,6 +9,7 @@ pub mod error;
 pub mod scanner;
 pub mod scheduler;
 pub mod status;
+pub mod trigger;
 pub mod vault;
 
 pub use config::Config;

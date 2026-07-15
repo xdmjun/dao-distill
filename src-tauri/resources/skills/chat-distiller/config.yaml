@@ -1,0 +1,789 @@
+# Chat Distiller 配置文件
+# 修改此文件即可调整蒸馏规则，无需修改代码
+
+# ============================================================
+# 白名单规则：基于内容特征识别有价值文件
+# 每条规则包含：
+#   name: 规则名称
+#   description: 规则描述
+#   patterns: 正则表达式列表
+#   match_type: "any"（匹配任一）或 "all"（匹配全部）
+#   score: 匹配时加的分数
+#   max_score: 该规则的最大贡献分数
+# ============================================================
+whitelist_rules:
+  - name: "config_content"
+    description: "包含有价值的代码配置（配置/设置/环境变量等）"
+    patterns:
+      - "(?:配置|设置|参数|环境变量|env|config|settings|yaml|json|toml)\\s*[:=：]"
+      - "(?:host|port|password|key|secret|token|url|path)\\s*[:=：]"
+      - "docker-compose|Dockerfile|nginx\\.conf|\\.env\\b"
+      - "pip install|npm install|yarn add|apt-get|brew install"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "diagnosis_content"
+    description: "包含问题诊断/排查类内容"
+    patterns:
+      - "(?:错误|报错|异常|失败|问题|原因|解决|修复|排查|定位)"
+      - "(?:error|exception|failed|issue|problem|fix|debug|troubleshoot)"
+      - "```(?:error|bash|shell|log|traceback)"
+      - "原因.{0,20}(?:是|如下|分析)"
+      - "解决方案|解决方法|修复方案"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "decision_content"
+    description: "包含决策/对比分析内容"
+    patterns:
+      - "(?:对比|比较|优缺点|利弊|权衡|trade.?off|pros?.?\\s*cons?)"
+      - "(?:方案[一二三四五]|选项[ABC]|方案[A-Z])"
+      - "(?:推荐|建议|选择|决定|结论)"
+      - "(?:优点|缺点|优势|劣势|风险)"
+      - "(?:步骤[一二三四五\\d]|第[一二三四五\\d]步)"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "data_content"
+    description: "包含数据/统计类内容（清单、列表、统计）"
+    patterns:
+      - "(?:统计|清单|列表|汇总|总览|概览|报告)"
+      - "\\d+\\.\\s+\\S+"
+      - "(?:共|总计|合计|数量|数目).*\\d+"
+      - "(?:服务器|数据库|域名|IP|端口|接口).*\\d+"
+    match_type: "any"
+    min_matches: 2
+    score: 0.5
+    max_score: 0.5
+
+  - name: "api_design"
+    description: "API 设计相关内容"
+    patterns:
+      - "(?:REST|GraphQL|gRPC|API).*(?:设计|接口)"
+      - "(?:接口|端点|endpoint).*(?:设计|定义|文档)"
+      - "(?:请求|响应|request|response).*(?:参数|格式|结构)"
+      - "HTTP\\s+(?:GET|POST|PUT|DELETE|PATCH)"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "architecture_content"
+    description: "架构设计相关内容"
+    patterns:
+      - "(?:架构|系统设计|技术选型|技术栈)"
+      - "(?:微服务|单体|分布式|集群|高可用)"
+      - "(?:前端|后端|数据库|缓存|消息队列)"
+      - "(?:设计模式|架构模式|MVC|MVVM|DDD)"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "devops_content"
+    description: "DevOps/运维相关内容"
+    patterns:
+      - "(?:部署|上线|发布|回滚|灰度)"
+      - "(?:CI/CD|持续集成|持续部署|Jenkins|GitHub Actions)"
+      - "(?:监控|告警|日志|链路追踪|APM)"
+      - "(?:容器|Docker|Kubernetes|K8s)"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "security_content"
+    description: "安全相关内容"
+    patterns:
+      - "(?:安全|漏洞|攻击|防护|加密)"
+      - "(?:XSS|CSRF|SQL注入|SSRF|RCE)"
+      - "(?:认证|授权|鉴权|OAuth|JWT)"
+      - "(?:HTTPS|SSL|TLS|证书)"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "performance_content"
+    description: "性能优化相关内容"
+    patterns:
+      - "(?:性能|优化|瓶颈|延迟|吞吐量)"
+      - "(?:缓存|索引|分页|懒加载|预加载)"
+      - "(?:并发|并行|异步|多线程|协程)"
+      - "(?:QPS|TPS|响应时间|RT|P99)"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "database_content"
+    description: "数据库相关内容"
+    patterns:
+      - "(?:SQL|查询|索引|表结构|Schema)"
+      - "(?:MySQL|PostgreSQL|MongoDB|Redis|Elasticsearch)"
+      - "(?:事务|锁|MVCC|主从|读写分离)"
+      - "(?:迁移|备份|恢复|分库分表)"
+    match_type: "any"
+    min_matches: 2
+    score: 1
+    max_score: 1
+
+  - name: "ai_ml_content"
+    description: "AI/机器学习相关内容"
+    patterns:
+      - "(?:LLM|大模型|大语言模型|GPT|Claude)"
+      - "(?:RAG|检索增强|向量数据库|Embedding)"
+      - "(?:Agent|智能体|工具调用|Function Calling)"
+      - "(?:微调|Fine-tuning|LoRA|PEFT)"
+      - "(?:Prompt|提示词|提示工程|Chain of Thought)"
+    match_type: "any"
+    min_matches: 2
+    score: 1.5
+    max_score: 1.5
+
+# ============================================================
+# 高价值关键词：用于标题和内容匹配
+# ============================================================
+high_value_keywords:
+  - "方案"
+  - "设计"
+  - "调研"
+  - "分析"
+  - "架构"
+  - "优化"
+  - "评估"
+  - "报告"
+  - "排查"
+  - "对比"
+  - "比较"
+  - "重构"
+  - "迁移"
+  - "部署"
+  - "安全"
+  - "性能"
+  - "原理"
+  - "策略"
+  - "框架"
+  - "模式"
+  - "最佳实践"
+  - "可行性"
+  - "技术选型"
+  - "数据库设计"
+  - "接口设计"
+  - "系统设计"
+  - "网络拓扑"
+  - "监控"
+  - "工作流"
+  - "方法论"
+  - "蒸馏"
+  - "RAG"
+  - "MCP"
+  - "Agent"
+  - "LLM"
+  - "方案调研"
+  - "实现方案"
+  - "解决方案"
+  - "建设方案"
+
+# ============================================================
+# 低价值关键词：用于惩罚（匹配多个会降低分数）
+# ============================================================
+low_value_keywords:
+  - "拉取代码"
+  - "提交代码"
+  - "添加文件"
+  - "删除文件"
+  - "重命名"
+  - "查看状态"
+  - "git status"
+  - "git pull"
+  - "git push"
+  - "git add"
+
+# ============================================================
+# 排除文件名模式：匹配的文件直接排除
+# ============================================================
+exclude_patterns:
+  - "^开始$"
+  - "^无标题$"
+  - "^untitled$"
+  - "^Terminal"
+  - "^Review Code Changes"
+  - "^拉取代码$"
+  - "^提交暂存"
+  - "^添加忽略文件$"
+  - "^提交暂存区文件$"
+  - "^提交暂存代码$"
+
+# ============================================================
+# 中文操作性语句模式：从内容中移除的 AI 过渡语句（200+ 条）
+# ============================================================
+operational_patterns:
+  # ── 让我/我来 类 ──
+  - "^让我[再也还先深入继续进一步]?\\s*\\S{1,4}"
+  - "^让我[查看一看搜索分析总结整理]一下"
+  - "^让我[细仔]?细[查看看看]"
+  - "^让我重新.{0,4}"
+  - "^让我尝试.{0,6}"
+  - "^让我快速.{0,4}"
+  - "^让我先.{0,6}"
+  - "^让我来.{0,6}"
+  - "^我来[帮为您创建实现编写修改更新安装配置添加删除替换修复优化处理解决部署运行使用调用执行提供给出生成整理总结帮助协助支持指导引导带领陪伴]?\\s*\\S{1,4}"
+  - "^我来[查查看搜索分析总结整理]一下"
+  - "^我来简要.{0,6}"
+  - "^我来为你.{0,6}"
+  - "^我来给您.{0,6}"
+  - "^我来给大家.{0,6}"
+  - "^我来帮你.{0,6}"
+  - "^我来帮您.{0,6}"
+  - "^我来试着.{0,6}"
+  - "^我来快速.{0,6}"
+  - "^我来简单.{0,6}"
+
+  # ── 我需要/我将/我要 类 ──
+  - "^我[需要将要].{0,6}[创建修改实现编写部署配置生成整理分析]"
+  - "^我需要[先再首先].{0,6}"
+  - "^我需要检查.{0,6}"
+  - "^我需要确认.{0,6}"
+  - "^我需要验证.{0,6}"
+  - "^我需要了解一下.{0,6}"
+  - "^我需要先看.{0,6}"
+  - "^我将[为帮你].{0,6}"
+  - "^我要[为给你].{0,6}"
+  - "^我要[先再].{0,6}"
+  - "^我打算.{0,6}"
+  - "^我准备.{0,6}"
+
+  # ── 现在/接下来 类 ──
+  - "^现在\\s*(让我|我[已还也]?).{0,6}"
+  - "^现在[就我让你来].{0,6}"
+  - "^现在开始.{0,6}"
+  - "^现在我来.{0,6}"
+  - "^现在让我.{0,6}"
+  - "^现在为您.{0,6}"
+  - "^现在给你.{0,6}"
+  - "^接下来"
+  - "^接下来[我让].{0,6}"
+  - "^下[一几步]步.{0,6}"
+  - "^下一步[我让].{0,6}"
+  - "^接下来的[步骤内容]"
+
+  # ── 首先/第一/其次 类 ──
+  - "^首先\\s*(让我|我|创建|修改|实现|我们|先)"
+  - "^首先[，,]"
+  - "^第一[步点个]"
+  - "^首先我们.{0,6}"
+  - "^我们先.{0,6}"
+  - "^我们首先.{0,6}"
+
+  # ── 我已经/我已 类 ──
+  - "^我[已就].{0,4}(阅读|查看|了解|完成|基于|收集|足够的|足够的信息|分析|检查|确认|验证|理解)"
+  - "^我已经[阅查].{0,6}"
+  - "^我已经[仔仔]?细.{0,6}"
+  - "^我已经看了.{0,6}"
+  - "^我已经完成了.{0,6}"
+  - "^我已经准备好.{0,6}"
+  - "^我已经理解.{0,6}"
+  - "^我已经分析.{0,6}"
+  - "^我已经检查.{0,6}"
+  - "^我已完成.{0,6}"
+  - "^我刚刚[查阅看].{0,6}"
+  - "^我翻看了.{0,6}"
+  - "^我浏览了.{0,6}"
+
+  # ── 好的/明白了/收到 类 ──
+  - "^好的[，,]?\\s*(我|让|现在|了|吧|的|。)"
+
+  # ── 好的 变体 ──
+  - "^好的.{0,6}(明白|了解|理解|收到|知道)"
+  - "^好[的嘛]?[，,.]\\s*(我|这|那|让)"
+  - "^好的吧"
+  - "^好吧"
+  - "^好嘞"
+  - "^好的没问题"
+  - "^好的我来"
+
+  # ── 明白/理解/知道 类 ──
+  - "^明白了"
+  - "^收到"
+  - "^了解了"
+  - "^理解[了到]"
+  - "^知道了"
+  - "^我.{0,2}(明白了|理解了|了解了|知道了|清楚[了]?)"
+  - "^我[完]?全[理解明白知道]"
+  - "^我[已].*[理解明白知道]"
+  - "^我[已]?经[理解明白知道]"
+  - "^我懂了"
+  - "^我了解了"
+  - "^我明白[了你]"
+  - "^明白[了，]"
+  - "^嗯[，,]?好的"
+  - "^嗯[，,]?我"
+  - "^嗯嗯"
+  - "^OK[，,]?\\s*(我|让|好的)"
+  - "^好的"
+  - "- 好的"
+  - "^行[，,]?\\s*(我|吧|的|让)"
+  - "^可以[，,]?\\s*(我|让)"
+
+  # ── 找到了/发现 类 ──
+  - "^找到了.{0,20}"
+  - "^我找到了.{0,20}"
+  - "^已经找到了.{0,20}"
+  - "^我发现了.{0,20}"
+  - "^发现[了到]?.{0,20}"
+  - "^搜索[到到了结果]?.{0,10}"
+  - "^查询[到到了结果]?.{0,10}"
+
+  # ── 上下文/来源 类 ──
+  - "^没有.{0,6}(上下文|之前的|提供|相关)"
+  - "^没有找到.{0,10}"
+  - "^无法找到.{0,10}"
+  - "^从.{0,4}(截图|上下文|报告|文档|查询结果|提供的信息|你提供的)"
+  - "^根据.*(截图|上下文|文档|提供的信息)"
+  - "^基于.*(上下文|文档|信息|提供的)"
+
+  # ── 抱歉/对不起/道歉 类 ──
+  - "^抱歉"
+  - "^对不起"
+  - "^不好意思"
+  - "^很抱歉"
+  - "^非常抱歉"
+  - "^抱歉[，,]?我"
+  - "^对不起[，,]?我"
+  - "^不好意思[，,]?我"
+  - "^让我道歉"
+
+  # ── 根据/基于/按照 类 ──
+  - "^根据.{0,6}(要求|需求|分析|您|你|文档|规范|指引)"
+  - "^基于.{0,6}(以上|上述|分析|要求|需求|文档|规范)"
+  - "^按照.{0,6}(要求|需求|您|文档|规范)"
+
+  # ── 完成/已完成 类 ──
+  - "^完成.{0,6}工作"
+  - "^已完成.{0,6}(创建|修改|更新|生成|编写|部署|配置|添加|删除)"
+  - "^已经完成.{0,6}"
+  - "^已完成.{0,6}"
+  - "^任务[已完成完成].{0,6}"
+
+  # ── 使用技能/工具 类 ──
+  - "^我.{0,4}使用.{0,4}技能"
+  - "^我将使用.{0,4}技能"
+  - "^现在.{0,4}(执行|调用).{0,4}技能"
+  - "^正在.{0,4}(执行|调用|使用).{0,4}技能"
+  - "^我将.{0,4}(执行|调用|使用).{0,4}"
+  - "^我(会)?(使用|借助|通过|利用).{0,4}(工具|函数|技能)"
+  - "^让我.{0,4}(执行|调用|使用).{0,4}"
+
+  # ── 为你/给您 类 ──
+  - "^[我现].{0,4}为[你您].{0,4}(生成|创建|整理|总结|准备|提供|编写|准备)"
+  - "^为[你您].{0,4}(生成|创建|整理|总结|准备|提供|编写|准备)"
+  - "^这是[为你您].{0,6}"
+  - "^以下[是为给你您].{0,6}"
+
+  # ── 继续 类 ──
+  - "^继续.{0,6}完成"
+  - "^继续.{0,4}(处理|执行|分析|查看|优化)"
+  - "^你可以继续.{0,6}"
+  - "^你可以.{0,4}(参考|查看|使用|尝试)"
+
+  # ── 我刚刚/我刚 类 ──
+  - "^我刚刚"
+  - "^我刚[才刚]"
+  - "^刚刚我"
+  - "^刚才我"
+  - "^刚[才刚]我"
+
+  # ── 我直接/我重新 类 ──
+  - "^我直接.{0,4}使用"
+  - "^我.{0,4}重新.{0,4}使用"
+  - "^我直接.{0,4}(创建|修改|生成|写入|编辑)"
+  - "^我重新.{0,4}(创建|修改|生成|写入|编辑|分析)"
+  - "^我.{0,4}重新.{0,4}开始"
+
+  # ── 深入/进一步 类 ──
+  - "^.{0,2}(深入|进一步).{0,4}(分析|查看|搜索|读取|探索|研究|了解)"
+  - "^进一步.{0,6}"
+  - "^更加深入.{0,6}"
+
+  # ── 查看更多/搜索更多 类 ──
+  - "^.{0,2}(查看|搜索|读取).{0,2}(更多|更|更多内容|更多信息)"
+  - "^查看更多.{0,6}"
+  - "^搜索更多.{0,6}"
+  - "^读取更多.{0,6}"
+
+  # ── 帮助你/协助你 类 ──
+  - "^我来.{0,2}(帮助|协助|支持|指导|引导|带领|陪伴)你"
+  - "^让我.{0,2}(帮助|协助|支持|指导|引导|带领|陪伴)你"
+  - "^我可以.{0,2}(帮助|协助|支持|指导|引导|带领)你"
+  - "^我.{0,2}(乐于|愿意|很乐意).{0,4}(帮助|协助)"
+  - "^希望这些.{0,6}(帮助|有用|有帮)"
+  - "^希望这对你有.{0,6}"
+
+  # ── 编写/创建/写入 文件 类 ──
+  - "^.{0,2}(编写|创建|写入|更新|生成|编辑|修改).{0,4}(脚本|文件|代码|文档|配置|函数|类|模块)"
+  - "^正在.{0,2}(编写|创建|写入|更新|生成|编辑|修改).{0,4}"
+  - "^已.{0,2}(编写|创建|写入|更新|生成).{0,4}"
+  - "^已经.{0,2}(编写|创建|写入|更新|生成).{0,4}"
+
+  # ── 收集信息 类 ──
+  - "^.{0,4}(收集了|足够的|足够的信息)"
+  - "^我已经收集了.{0,6}"
+  - "^基于收集到的.{0,6}"
+  - "^有了足够的.{0,6}"
+  - "^现在我有了.{0,6}"
+
+  # ── 我注意到/我看到 类 ──
+  - "^我.{0,2}(注意到|看到|发现|观察)"
+  - "^我注意到.{0,6}"
+  - "^我看到.{0,6}"
+  - "^我可以看到.{0,6}"
+  - "^从.*(可以看到|可以看出|可见)"
+
+  # ── 分析来源/查看来源 类 ──
+  - "^分析来源"
+  - "^查看来源"
+  - "^检查来源"
+  - "^阅读来源"
+
+  # ── 让我先/我需要先 类 ──
+  - "^我需要先"
+  - "^让我先[查看看搜索分析理解]"
+  - "^我必须先.{0,6}"
+  - "^我得先.{0,6}"
+
+  # ── 你可能在/你在找 类 ──
+  - "^你可能在"
+  - "^你在找.{0,6}"
+  - "^你是不是在找"
+  - "^你可能是想问"
+  - "^你是不是想问"
+
+  # ── 从截图/从上下文 类 ──
+  - "^从.{0,4}(截图|上下文|报告|文档|查询结果|图中|图中可以看出)"
+
+  # ── 我完全理解 类 ──
+  - "^我已经完全理解"
+  - "^我完全理解[了你]?"
+  - "^我已经充分理解"
+  - "^我充分理解"
+
+  # ── 现在我理解 类 ──
+  - "^现在我理解"
+  - "^现在我懂了"
+  - "^现在我明白了"
+  - "^现在我清楚[了]?"
+
+  # ── 你说得对/是的 类 ──
+  - "^你说得对"
+  - "^您说得对"
+  - "^没错[，,]?"
+  - "^对的[，,]?"
+  - "^是的[，,]?\\s*(我|这|那)"
+
+  # ── 完成的工作 类 ──
+  - "^完成的工作"
+  - "^已完成的工作"
+  - "^之前完成的工作"
+
+  # ── 不客气/不用谢 类 ──
+  - "^不客气"
+  - "^不用谢"
+  - "^别客气"
+  - "^有什么问题"
+  - "^有任何问题"
+  - "^随时.{0,4}(问我|联系|找我)"
+  - "^如果.{0,6}(问题|疑问|困惑|不清楚)"
+
+  # ── 我建议/我推荐 类 ──
+  - "^我建议.{0,6}"
+  - "^我推荐.{0,6}"
+  - "^建议你.{0,6}"
+  - "^推荐你.{0,6}"
+  - "^可以考虑.{0,6}"
+
+  # ── 总结/概括 类 ──
+  - "^[总归]?.{0,2}结[一起]?.{0,4}"
+  - "^概括[起来地]?.{0,4}"
+  - "^总结一下"
+  - "^总的来说"
+  - "^总体来看"
+  - "^综上所述"
+  - "^总而言之"
+  - "^简而言之"
+  - "^简单来说"
+  - "^简而言之"
+  - "^一句话总结"
+
+  # ── 示例/例子 类 ──
+  - "^举[个个]例子"
+  - "^例如[，,]"
+  - "^比如说[，,]"
+  - "^举个例子"
+  - "^以下是个例子"
+
+  # ── 开始/启动 类 ──
+  - "^开始[吧了]"
+  - "^让我们开始"
+  - "^那我们开始"
+  - "^我们开始[吧了]"
+
+  # ── 看代码/阅读代码 类 ──
+  - "^先看.{0,6}代码"
+  - "^读.{0,4}(代码|文件|源码)"
+  - "^看.{0,4}(代码|文件|源码|代码)"
+  - "^阅读.{0,4}(代码|文件|源码)"
+  - "^检视.{0,4}(代码|文件|源码)"
+
+  # ── 我想/我认为 类 ──
+  - "^我想.{0,6}可以"
+  - "^我认为.{0,6}"
+  - "^我觉得.{0,6}"
+  - "^在我看来.{0,6}"
+
+  # ── 这里/这是 类 ──
+  - "^以下是.{0,6}"
+  - "^这是.{0,6}(我|一个|为)"
+  - "^这里[是].{0,6}"
+  - "^这[就]?是.{0,6}(我|您|你)"
+  - "^这里有几个.{0,6}"
+
+  # ── 重新表述/换句话说 类 ──
+  - "^换句话说"
+  - "^换句话讲"
+  - "^也就是说"
+  - "^具体[来地]说"
+  - "^更准确地说"
+  - "^更具体地说"
+
+  # ── 确认/澄清 类 ──
+  - "^确认一下.{0,6}"
+  - "^让我确认.{0,6}"
+  - "^clarify一下.{0,6}"
+  - "^让我澄清.{0,6}"
+
+  # ── 其他常见 AI 过渡语 类 ──
+  - "^您.{0,4}可以.{0,6}"
+  - "^你可以.{0,4}(参考|查看|使用|尝试|考虑|修改)"
+  - "^请参考.{0,6}"
+  - "^请查看.{0,6}"
+  - "^你可以通过.{0,6}"
+  - "^建议您.{0,6}"
+  - "^如果需要.{0,6}"
+  - "^如果你需要.{0,6}"
+  - "^只要你.{0,6}"
+  - "^以上是.{0,6}"
+  - "^以上.{0,6}就是"
+  - "^以下.{0,6}是.{0,6}步骤"
+  - "^接下来.{0,6}步骤"
+  - "^这是修改后的.{0,6}"
+  - "^这是更新后的.{0,6}"
+  - "^这是最终.{0,6}"
+  - "^已完成更新.{0,6}"
+  - "^已更新.{0,6}"
+  - "^已修改.{0,6}"
+
+# ============================================================
+# 英文套话模式：从内容中移除的 AI 过渡语句（50+ 条）
+# ============================================================
+english_platitudes:
+  # "Let me" expressions
+  - "(?i)^(Let me|Let's|Lemme)\\s+(start|begin|check|look|see|try|help|assist|guide|show|explain|clarify|verify|confirm|review|examine|analyze|think|consider|take|make|give|provide|create|build|write|implement|update|fix|resolve|solve|search|find|read|get|gather|collect)"
+  - "(?i)^Let me\\s+(just|first|quickly|briefly|start|begin)"
+  - "(?i)^Let's\\s+(first|start|begin|try|see|check|look)"
+  - "(?i)^Lemme\\s+"
+
+  # "I'll / I will" expressions
+  - "(?i)^I['']?ll\\s+(start|begin|check|look|try|help|assist|guide|show|explain|clarify|verify|confirm|review|examine|analyze|think|consider|take|make|give|provide|create|build|write|implement|update|fix|resolve|search|find|gather|collect|walk|break|outline|summarize)"
+  - "(?i)^I will\\s+(start|begin|check|look|try|help|assist|guide|show|explain|clarify|verify|confirm|review|examine|analyze|think|consider|take|make|give|provide|create|write|implement|update|fix|search)"
+  - "(?i)^I['']?ll\\s+(be|go|do|work)"
+
+  # "I need / I have to" expressions
+  - "(?i)^I need\\s+(to|a|some|more|the|your)"
+  - "(?i)^I (need|must|have to|wanna|want to|would like to)\\s+(first|start|begin|check|look|read|see|understand|get|gather|collect|find)"
+  - "(?i)^I need\\s+(more context|more information|more details|to understand|to check|to verify)"
+
+  # "I have / I've" expressions
+  - "(?i)^I['']?ve\\s+(read|checked|looked|seen|reviewed|examined|analyzed|gathered|collected|found|understood|prepared|completed|finished)"
+  - "(?i)^I have\\s+(read|checked|looked|seen|reviewed|examined|gathered|found|understood)"
+
+  # "I think / I believe / I'd" expressions
+  - "(?i)^I (think|believe|feel|guess|suppose|would|can|could|will|shall|may|might)\\s+"
+  - "(?i)^I['']?d\\s+(like|recommend|suggest|say|think|start|begin|check|look|try|help|be)"
+
+  # "Now / Next / First" temporal
+  - "(?i)^Now[,]?\\s+(I|let|we|the|that|this|it)"
+  - "(?i)^Now\\s+(that|then|what)"
+  - "(?i)^Next[,]?\\s+(I|let|we|the|I['']ll|step)"
+  - "(?i)^(First|Firstly|First of all)[,]?\\s+(let|I|we|the)"
+  - "(?i)^(Then|After that|Afterwards)[,]?\\s+(I|we|let|the)"
+
+  # "Okay / Alright / Well / So" fillers
+  - "(?i)^(Okay|Ok|OK|Alright|All right)[,.]?\\s+(I|let|now|here|so|then|the|we)"
+  - "(?i)^(So|Well)[,.]?\\s+(I|let|now|here|the|what|first)"
+  - "(?i)^Alright[,]?\\s+(then|let|I)"
+
+  # "I can see / I notice / I understand"
+  - "(?i)^I (can|can see|notice|note|understand|see|realize|appreciate)\\s+(that|the|your|from|based)"
+  - "(?i)^(From|Based on|Looking at)\\s+(the|your|this|these|that|what)"
+  - "(?i)^I\\s+(see|understand|get|follow)[,.]?\\s+(what|why|how|that|you)"
+
+  # "Based on / According to" rationalizers
+  - "(?i)^Based\\s+on\\s+(the|your|this|my|our|what|that)"
+  - "(?i)^According\\s+to\\s+(the|your|this|what)"
+  - "(?i)^(Reviewing|Analyzing|Examining|Checking|Looking at)\\s+(the|your|this|these|my)"
+
+  # "Here / This / That" pointers
+  - "(?i)^Here['']?s\\s+(the|my|what|a|an|how|is|are|we)"
+  - "(?i)^Here\\s+(is|are|we|I|goes)"
+  - "(?i)^This\\s+(is|was|has|will|should|could|would)"
+
+  # "Thank you / You're welcome" politeness
+  - "(?i)^(Thank you|Thanks|Thx)[,.]?\\s+(for|!|$)"
+  - "(?i)^(You['']?re welcome|No problem|Happy to help|Glad to help|Anytime)[,.]?\\s*"
+  - "(?i)^(I hope|Hopefully)\\s+(this|that|it|the)"
+  - "(?i)^(Feel free|Don['']?t hesitate)\\s+(to|reaching|asking)"
+  - "(?i)^(If|Should) you\\s+(have|need|want|require|find)"
+
+  # "To complete / In order to / To help you" purpose clauses
+  - "(?i)^(To|In order to|To help you|To get started|To begin)\\s+"
+  - "(?i)^(As requested|As you asked|Per your request),?\\s"
+
+  # "I've gathered / I've collected" info-gathering
+  - "(?i)^(With|Now that|Since|Given|Using|Using the)\\s+(this|these|that|all|the|enough|sufficient)"
+  - "(?i)^(With|Armed with|Having|Now having)\\s+(this|the|enough|sufficient|all)"
+
+  # "In summary / To summarize / In conclusion" conclusion fillers
+  - "(?i)^(In summary|To summarize|In conclusion|To conclude|To sum up|Summing up)[,.]?\\s*"
+  - "(?i)^(The|My|Our)\\s+(recommendation|suggestion|conclusion|advice)\\s+(is|would be)"
+
+  # "As you can see / As shown above" presentation fillers
+  - "(?i)^As\\s+(you can|we can|shown|mentioned|discussed|stated|noted|described)\\s+"
+  - "(?i)^(Above|Below)\\s+(is|are|you['']ll|you can|we)"
+
+  # "Let's summarize / Let me wrap up" wrap-up phrases
+  - "(?i)^Let['']?s\\s+(summarize|wrap|recap|review|quickly|move)"
+  - "(?i)^(Quickly|Briefly|Rapidly)\\s+(let|I|we)"
+
+  # Miscellaneous common platitudes
+  - "(?i)^That['']?s\\s+(a|an|the|great|good|excellent|correct|right|an interesting)"
+  - "(?i)^This\\s+is\\s+(a|an|the|great|good|correct|right|interesting|important)"
+  - "(?i)^Great\\s+(question|point|idea|suggestion)"
+  - "(?i)^You['']?re\\s+(right|correct|absolutely right|on the right track|asking)"
+  - "(?i)^Excellent\\s+(question|point|idea)"
+
+# ============================================================
+# 项目合并：将多个源目录合并为同一项目
+# 格式：源目录名: 合并后的项目名
+# ============================================================
+project_merge:
+  doc: liangxi
+
+# ============================================================
+# 输出设置
+# ============================================================
+output:
+  # 最少内容行数（清洗后）
+  min_content_lines: 5
+  # 最少内容字符数（清洗后）
+  min_content_chars: 50
+  # 最大标签数
+  max_tags: 8
+  # 评分分类阈值
+  thresholds:
+    high: 6
+    medium: 3.5
+    low: 2
+
+# ============================================================
+# 深度提取设置（AI 会话模式）
+# 注意：以下配置仅用于 AI IDE 手动提取时的输出约定，
+#       distill.py 代码不直接读取这些值。
+#       若需实现自动化深度提取，需在 scripts/ 中添加对应脚本。
+# ============================================================
+deep_extraction:
+  # 是否启用深度提取
+  enabled: true
+  # 输出目录后缀（与原目录同级，命名为：原目录名 + 后缀）
+  output_dir_suffix: "_extracted"
+  # JSON 输出子目录
+  json_dir: "json"
+  # MD 输出子目录
+  md_dir: "md"
+  # 清单文件名（记录已处理文件）
+  manifest_file: "manifest.json"
+  # 触发词（中英文）
+  triggers:
+    - "深度提取"
+    - "extract"
+  # 提取的知识类别
+  categories:
+    - decisions       # 决策及原因
+    - ideas           # 想法、建议、机会
+    - questions       # 待解决问题
+    - action_items    # 行动项（含负责人、截止日期）
+    - concepts        # 关键技术/业务概念
+    - terms           # 术语、缩写
+    - lessons         # 经验教训
+    - architecture    # 架构决策
+  # 最低评分阈值（仅对高于此分数的文件进行深度提取）
+  min_score_threshold: 6
+
+# ============================================================
+# 标签关键词映射：从内容中自动提取标签
+# ============================================================
+tag_keywords:
+  RAG: "RAG"
+  MCP: "MCP"
+  Agent: "Agent"
+  LLM: "LLM"
+  Docker: "Docker"
+  Kubernetes: "Kubernetes"
+  K8s: "Kubernetes"
+  API: "API"
+  SQL: "SQL"
+  MySQL: "MySQL"
+  Redis: "Redis"
+  Nginx: "Nginx"
+  Git: "Git"
+  小程序: "小程序"
+  鸿蒙: "鸿蒙"
+  HarmonyOS: "鸿蒙"
+  ArkTS: "鸿蒙"
+  前端: "前端"
+  后端: "后端"
+  数据库: "数据库"
+  部署: "部署"
+  安全: "安全"
+  性能: "性能"
+  架构: "架构"
+  设计: "设计"
+  方案: "方案"
+  调研: "调研"
+  优化: "优化"
+  排查: "排查"
+  修复: "修复"
+  重构: "重构"
+  迁移: "迁移"
+  监控: "监控"
+  微信: "微信"
+  WeChat: "微信"
+  PaddleOCR: "OCR"
+  OCR: "OCR"
+  PDF: "PDF"
+  Ollama: "Ollama"
+  vLLM: "vLLM"
+  LoRA: "LoRA"
+  PEFT: "PEFT"
+  微调: "模型微调"
+  蒸馏: "模型蒸馏"
+  Text2SQL: "Text2SQL"
+  Selenium: "爬虫"
+  爬虫: "爬虫"
+  爬取: "爬虫"

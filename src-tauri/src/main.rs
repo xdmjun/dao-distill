@@ -6,11 +6,14 @@
 //! - 内嵌 MCP HTTP 服务器（阳·放），WorkBuddy 通过
 //!   `http://127.0.0.1:<port>/mcp` 检索 vault 经验
 
+// release 构建时不弹出命令行窗口
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use std::sync::{Arc, Mutex};
 
 use dao_distill_core::config::Config;
-use dao_distill_core::scanner;
 use dao_distill_core::scheduler::Scheduler;
+use dao_distill_core::trigger::maybe_emit_trigger;
 use dao_distill_core::status::PipelineStatus;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -541,14 +544,17 @@ fn main() {
         let cfg = config.clone();
         let st = status.clone();
         scheduler.set_on_tick(Arc::new(move || {
-            match scanner::scan(&cfg.lock().unwrap().workspaces, &cfg.lock().unwrap().skip_dirs) {
-                Ok(cands) => {
+            match maybe_emit_trigger(&cfg.lock().unwrap()) {
+                Ok(o) => {
                     let mut s = st.lock().unwrap();
-                    s.candidate_count = cands.len();
-                    s.state_word = "自运转".to_string();
-                    let _ = cands;
+                    s.candidate_count = o.total_candidates;
+                    s.state_word = if o.wrote {
+                        "批次就绪".to_string()
+                    } else {
+                        "自运转".to_string()
+                    };
                 }
-                Err(e) => eprintln!("定时扫描失败：{e}"),
+                Err(e) => eprintln!("定时触发（写 trigger.json）失败：{e}"),
             }
         }));
     }
@@ -591,8 +597,9 @@ fn main() {
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
-                    // 只响应鼠标抬起（Up），避免 Pressed+Released 双发导致窗口闪烁
+                    // 仅左键单击切换窗口显隐；右键留给系统菜单
                     if let tauri::tray::TrayIconEvent::Click {
+                        button: tauri::tray::MouseButton::Left,
                         button_state: tauri::tray::MouseButtonState::Up,
                         ..
                     } = event
