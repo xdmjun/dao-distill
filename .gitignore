@@ -9,3 +9,13 @@ dist
 target
 
 docs
+.trae
+
+# Python 生成产物
+__pycache__/
+*.pyc
+
+# 由 skills-sync.py 从 agent-skills/ 生成的运行时技能目录
+# 单一真相源是 agent-skills/；克隆后运行 `python skills-sync.py` 重新生成以下目录
+/.claude/skills/
+/.cursor/skills/
