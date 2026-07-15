@@ -15,6 +15,7 @@ use dao_distill_core::status::PipelineStatus;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
 
 /// 应用共享状态：配置 / 状态 / 调度器。均为 `Arc<Mutex<…>>` 以满足
 /// `Send + Sync`，供 Tauri 命令与后台线程安全访问。
@@ -469,6 +470,60 @@ async fn handle_mcp(
 }
 
 // ---------------------------------------------------------------------------
+// 技能初始化：把内置技能资源全局安装到用户磁盘的各 IDE 技能目录
+// ---------------------------------------------------------------------------
+
+/// 递归复制目录（合并式：覆盖同名文件，保留目标目录中其它内容）。返回复制的文件数。
+fn copy_dir_recursive(src: &std::path::Path, dst: &std::path::Path) -> std::io::Result<u64> {
+    let mut count = 0u64;
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let path = entry.path();
+        let target = dst.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            count += copy_dir_recursive(&path, &target)?;
+        } else {
+            std::fs::copy(&path, &target)?;
+            count += 1;
+        }
+    }
+    Ok(count)
+}
+
+/// 将打包内的 `resources/skills` 安装到用户家目录下的各 IDE 全局技能目录：
+/// `~/.workbuddy/skills`、`~/.claude/skills`、`~/.cursor/skills`、`~/.trae/skills`。
+fn init_skills(app: &tauri::AppHandle) -> String {
+    let resource_dir = match app.path().resource_dir() {
+        Ok(d) => d,
+        Err(e) => return format!("无法定位资源目录：{e}"),
+    };
+    let skills_src = resource_dir.join("skills");
+    if !skills_src.exists() {
+        return "未找到内置技能资源（安装包可能缺少 resources/skills）".to_string();
+    }
+    let home = match app.path().home_dir() {
+        Ok(h) => h,
+        Err(e) => return format!("无法定位用户主目录：{e}"),
+    };
+
+    let targets = ["workbuddy", "claude", "cursor", "trae"];
+    let mut lines = Vec::new();
+    for name in targets {
+        let dir = home.join(format!(".{name}")).join("skills");
+        if let Err(e) = std::fs::create_dir_all(&dir) {
+            lines.push(format!("· {name}：创建目录失败（{e}）"));
+            continue;
+        }
+        match copy_dir_recursive(&skills_src, &dir) {
+            Ok(n) => lines.push(format!("· {name}：已安装 {n} 个文件 → ~/.{name}/skills")),
+            Err(e) => lines.push(format!("· {name}：复制失败（{e}）")),
+        }
+    }
+    lines.join("\n")
+}
+
+// ---------------------------------------------------------------------------
 // 入口
 // ---------------------------------------------------------------------------
 
@@ -506,27 +561,32 @@ fn main() {
     tauri::Builder::default()
         .setup(|app| {
             // 系统托盘：支持后台运行
-            let quit = MenuItem::new(app, "退出", true, None::<&str>)?;
-            let show = MenuItem::new(app, "显示主窗口", true, None::<&str>)?;
-            let hide = MenuItem::new(app, "隐藏窗口", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &hide, &quit])?;
+            let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
+            let hide = MenuItem::with_id(app, "hide", "隐藏窗口", true, None::<&str>)?;
+            let init_skills_item = MenuItem::with_id(app, "init_skills", "技能初始化", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &hide, &init_skills_item, &quit])?;
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().cloned().expect("缺少窗口图标"))
                 .tooltip("知微 · 太虚道枢")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
-                    "退出" => app.exit(0),
-                    "显示主窗口" => {
+                    "quit" => app.exit(0),
+                    "show" => {
                         if let Some(w) = app.get_webview_window("main") {
                             let _ = w.show();
                             let _ = w.set_focus();
                         }
                     }
-                    "隐藏窗口" => {
+                    "hide" => {
                         if let Some(w) = app.get_webview_window("main") {
                             let _ = w.hide();
                         }
+                    }
+                    "init_skills" => {
+                        let msg = init_skills(app);
+                        app.dialog().message(msg.as_str()).title("技能初始化").show(|_| {});
                     }
                     _ => {}
                 })
@@ -564,6 +624,7 @@ fn main() {
             // 初始状态：显示窗口（默认）
             Ok(())
         })
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState {
             config,
             status,

@@ -17,6 +17,7 @@ dao-distill-core = { path = "../crates/core" }
 dao-distill-mcp = { path = "../crates/mcp" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
 axum = "0.7"
+tauri-plugin-dialog = "2"
 
 [features]
 # Tauri v2 桌面端默认启用自定义协议
