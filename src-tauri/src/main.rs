@@ -196,7 +196,7 @@ fn get_vault_analytics(state: tauri::State<AppState>) -> VaultAnalytics {
         for t in &tags {
             *all_tags.entry(t.clone()).or_default() += 1;
         }
-        let tag_count = tags.len();
+        let _tag_count = tags.len();
 
         // 目录分布
         if let Some(parent) = md_path.parent() {
@@ -508,12 +508,13 @@ fn main() {
             // 系统托盘：支持后台运行
             let quit = MenuItem::new(app, "退出", true, None::<&str>)?;
             let show = MenuItem::new(app, "显示主窗口", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &quit])?;
+            let hide = MenuItem::new(app, "隐藏窗口", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &hide, &quit])?;
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().cloned().expect("缺少窗口图标"))
                 .tooltip("知微 · 太虚道枢")
                 .menu(&menu)
-                .show_menu_on_left_click(true)
+                .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "退出" => app.exit(0),
                     "显示主窗口" => {
@@ -522,9 +523,45 @@ fn main() {
                             let _ = w.set_focus();
                         }
                     }
+                    "隐藏窗口" => {
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.hide();
+                        }
+                    }
                     _ => {}
                 })
+                .on_tray_icon_event(|tray, event| {
+                    // 只响应鼠标抬起（Up），避免 Pressed+Released 双发导致窗口闪烁
+                    if let tauri::tray::TrayIconEvent::Click {
+                        button_state: tauri::tray::MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(w) = app.get_webview_window("main") {
+                            if w.is_visible().unwrap_or(false) {
+                                let _ = w.hide();
+                            } else {
+                                let _ = w.show();
+                                let _ = w.set_focus();
+                            }
+                        }
+                    }
+                })
                 .build(app)?;
+
+            // 关闭窗口时隐藏到系统托盘，而非退出应用
+            if let Some(window) = app.get_webview_window("main") {
+                let w = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                        let _ = w.hide();
+                    }
+                });
+            }
+
+            // 初始状态：显示窗口（默认）
             Ok(())
         })
         .manage(AppState {
