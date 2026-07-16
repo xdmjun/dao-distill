@@ -466,7 +466,6 @@ cd frontend && pnpm dev
 |---|---|
 | [chat-distiller](https://github.com/xdmjun/chat-distiller) | 纯规则蒸馏引擎（PyYAML + click + jieba），`--ob-wiki` 产出 [[双链]] —— **已内置为自包含技能 `agent-skills/chat-distiller/`（引擎随技能分发）** |
 | [obsidian-wiki](https://github.com/Ar9av/obsidian-wiki) | AI Agent 技能框架，`/wiki-ingest` LLM 驱动语义摄入 —— **`wiki-ingest` 等已内置于 `agent-skills/`，并由 `skills-sync.py` 部署到 `.workbuddy/.claude/.cursor/.trae/skills/`** |
-| [WorkBuddy](https://github.com/workbuddy) | AI 自动化主控（编排 + skill + LLM），驱动整条管线 |
 
 ---
 
