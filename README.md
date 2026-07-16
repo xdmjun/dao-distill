@@ -399,7 +399,7 @@ MCP (Model Context Protocol) 服务，向 WorkBuddy / Claude Code 等 AI 编程�
 │  │ Scheduler│                       │  状态面板    │   │
 │  └──────────┘                       └──────────────┘   │
 └──────────────────┬──────────────────────────────────────┘
-                   │ MCP (反向驱动)
+                   │ trigger.json (信号文件 · 轮询消费)
                    ▼
 ┌──────────────────────────────────────────────────────────┐
 │                   WorkBuddy 主控                          │
@@ -420,6 +420,10 @@ MCP (Model Context Protocol) 服务，向 WorkBuddy / Claude Code 等 AI 编程�
 │         AI 编程上下文 ←── 知识反哺                         │
 └──────────────────────────────────────────────────────────┘
 ```
+
+> **调用方向**：Tauri 作为 MCP Server（HTTP `127.0.0.1:<port>/mcp`）提供检索面，WorkBuddy 作为 MCP Client 拉取检索（图中「MCP (检索)」）。
+>
+> 闭环通过信号文件解耦：Tauri 调度器检测到工作目录增量后写出 `~/.dao-distill/trigger.json`（含待蒸馏批次）；WorkBuddy 的 hourly automation 作为消费者轮询读取该文件，逐篇调用 `chat-distiller` + `wiki-ingest` 摄入 vault，处理完加锁清理。
 
 ---
 
