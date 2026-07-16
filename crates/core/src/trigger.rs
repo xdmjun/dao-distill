@@ -127,7 +127,7 @@ pub fn maybe_emit_trigger(config: &Config) -> Result<EmitOutcome> {
     let mut m = Manifest::default();
     for c in &candidates {
         m.entries
-            .insert(c.path.to_string_lossy().to_string(), c.hash.clone());
+            .insert(scanner::normalize_path_key(&c.path.to_string_lossy()), c.hash.clone());
     }
     m.save(&mpath)?;
 

@@ -524,10 +524,10 @@ function SettingsDrawer({ open, onClose }) {
 
         <div className="field switch-row">
           <label style={{ margin: 0 }}>定期扫描</label>
-          <span className="switch">
+          <label className="switch">
             <input type="checkbox" checked={!!cfg?.scan_enabled} onChange={e => setCfg({ ...cfg, scan_enabled: e.target.checked })} />
             <span className="slider"></span>
-          </span>
+          </label>
         </div>
 
         <div className="field">
