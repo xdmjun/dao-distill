@@ -1,6 +1,6 @@
 /target
 /.workbuddy
-/node_modules
+node_modules
 dist
 /ui
 # 个人配置（每人本地定制，example 文件作为模板提交）
