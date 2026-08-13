@@ -386,7 +386,7 @@ pub fn tool_definitions() -> Vec<McpTool> {
     vec![
         McpTool {
             name: "search_vault".into(),
-            description: "在 vault 中搜索笔记，按子串/关键词匹配文件名和内容。返回匹配到的笔记路径与标题。".into(),
+            description: "在 vault 中搜索笔记，按子串/关键词匹配文件名、标题、标签和内容，按相关度评分排序返回。".into(),
             input_schema: serde_json::json!({
                 "type": "object",
                 "properties": {
@@ -610,6 +610,49 @@ pub fn execute_tool(ctx: &McpContext, name: &str, args: &serde_json::Value) -> R
 // -- search_vault -----------------------------------------------------------
 // 走 content_cache + meta_cache，避免全量磁盘遍历
 
+/// 计算单篇笔记的匹配分数与命中类型（文件名 > 标题 > 标签 > 内容）。
+fn score_note(
+    fname: &str,
+    title: &str,
+    tags: &[String],
+    preview: &str,
+    query_lower: &str,
+) -> Option<(i32, String)> {
+    let mut score = 0i32;
+    let mut matched = String::new();
+
+    if fname.to_lowercase().contains(query_lower) {
+        score += 100;
+        matched = "filename".to_string();
+    }
+    if title.to_lowercase().contains(query_lower) {
+        score += 80;
+        if matched.is_empty() {
+            matched = "title".to_string();
+        }
+    }
+    if tags.iter().any(|t| t.to_lowercase().contains(query_lower)) {
+        score += 60;
+        if matched.is_empty() {
+            matched = "tag".to_string();
+        }
+    }
+    let content_hits = preview.to_lowercase().matches(query_lower).count();
+    if content_hits > 0 {
+        // 内容命中按出现次数计分，上限 50（约 5 次）
+        score += (content_hits.min(5) as i32) * 10;
+        if matched.is_empty() {
+            matched = "content".to_string();
+        }
+    }
+
+    if score == 0 {
+        None
+    } else {
+        Some((score, matched))
+    }
+}
+
 fn cmd_search_vault(ctx: &McpContext, args: &serde_json::Value) -> Result<String, String> {
     let query = args
         .get("query")
@@ -626,55 +669,65 @@ fn cmd_search_vault(ctx: &McpContext, args: &serde_json::Value) -> Result<String
 
     let query_lower = query.to_lowercase();
     let idx = ctx.index.read().map_err(|e| e.to_string())?;
-    let mut results: Vec<serde_json::Value> = Vec::new();
 
+    // 收集全部命中并计分（不做中途截断，排序后再取 limit）
+    let mut scored: Vec<(i32, serde_json::Value)> = Vec::new();
     for (path, preview) in &idx.content_cache {
-        // scope 过滤
-        if let Some(sub) = scope {
-            let rel = path
-                .strip_prefix(&idx.vault_root)
-                .unwrap_or(path)
-                .to_string_lossy();
-            if !rel.starts_with(sub) {
-                continue;
-            }
-        }
-
-        if results.len() >= limit {
-            break;
-        }
-
         let rel = path
             .strip_prefix(&idx.vault_root)
             .unwrap_or(path)
             .to_string_lossy()
             .to_string();
+        if let Some(sub) = scope {
+            if !rel.starts_with(sub) {
+                continue;
+            }
+        }
+
         let fname = path
             .file_name()
             .map(|s| s.to_string_lossy())
             .unwrap_or_default();
-
-        let matched = if fname.to_lowercase().contains(&query_lower) {
-            "filename"
-        } else if preview.to_lowercase().contains(&query_lower) {
-            "content"
-        } else {
+        let Some(meta) = idx.meta_cache.get(path) else {
+            continue;
+        };
+        let Some((score, matched)) =
+            score_note(&fname, &meta.title, &meta.tags, preview, &query_lower)
+        else {
             continue;
         };
 
-        if let Some(meta) = idx.meta_cache.get(path) {
-            results.push(serde_json::json!({
+        scored.push((
+            score,
+            serde_json::json!({
                 "path": rel,
                 "title": meta.title,
-                "matched": matched
-            }));
-        }
+                "matched": matched,
+                "score": score
+            }),
+        ));
     }
+
+    // 相关度降序；同分按路径字典序，保证结果稳定可复现
+    scored.sort_by(|a, b| {
+        b.0.cmp(&a.0).then_with(|| {
+            a.1["path"]
+                .as_str()
+                .unwrap_or_default()
+                .cmp(b.1["path"].as_str().unwrap_or_default())
+        })
+    });
+    let total = scored.len();
+    let results: Vec<serde_json::Value> = scored
+        .into_iter()
+        .take(limit)
+        .map(|(_, v)| v)
+        .collect();
 
     drop(idx); // 显式释放读锁
     let output = serde_json::json!({
         "query": query,
-        "total": results.len(),
+        "total": total,
         "results": results
     });
     serde_json::to_string_pretty(&output).map_err(|e| e.to_string())
