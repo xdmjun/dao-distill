@@ -14,6 +14,11 @@ use serde::{Deserialize, Serialize};
 use crate::error::Result;
 use crate::vault;
 
+/// 将路径字符串归一化为正斜杠，确保跨平台 manifest key 一致。
+pub fn normalize_path_key(s: &str) -> String {
+    s.replace('\\', "/")
+}
+
 /// 单个待蒸馏候选（扫描阶段仅记录元数据，评分在蒸馏阶段完成）。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Candidate {
@@ -126,7 +131,7 @@ impl Manifest {
         let mut current_keys: HashMap<String, &Candidate> = HashMap::new();
 
         for c in current {
-            let key = c.path.to_string_lossy().to_string();
+            let key = normalize_path_key(&c.path.to_string_lossy());
             current_keys.insert(key.clone(), c);
             match self.entries.get(&key) {
                 None => added.push(c.clone()),
